@@ -56,6 +56,18 @@ namespace TodoListApp
                 {
                     ViewTasks();
                 }
+                else if (command.StartsWith("done "))
+                {
+                    MarkDone(command);
+                }
+                else if (command.StartsWith("delete "))
+                {
+                    DeleteTask(command);
+                }
+                else if (command.StartsWith("update "))
+                {
+                    UpdateTask(command);
+                }
                 else if (command == "exit")
                 {
                     Console.WriteLine("До свидания!");
@@ -115,6 +127,9 @@ namespace TodoListApp
             Console.WriteLine("  profile - данные пользователя");
             Console.WriteLine("  add \"текст\" - добавить задачу");
             Console.WriteLine("  view - показать задачи");
+            Console.WriteLine("  done <номер> - отметить задачу выполненной");
+            Console.WriteLine("  delete <номер> - удалить задачу");
+            Console.WriteLine("  update <номер> \"новый текст\" - изменить текст задачи");
             Console.WriteLine("  exit - выход");
         }
 
@@ -157,6 +172,77 @@ namespace TodoListApp
                 string statusText = statuses[i] ? "сделано" : "не сделано";
                 Console.WriteLine($"{i + 1} {todos[i]} {statusText} {dates[i].ToString(DateFormat)}");
             }
+        }
+
+        private static void MarkDone(string command)
+        {
+            string[] parts = command.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length != 2 || !TryGetTaskIndex(parts[1], out int index))
+            {
+                Console.WriteLine("Формат: done <номер>");
+                return;
+            }
+
+            statuses[index] = true;
+            dates[index] = DateTime.Now;
+            Console.WriteLine($"Задача №{index + 1} отмечена выполненной.");
+        }
+
+        private static void DeleteTask(string command)
+        {
+            string[] parts = command.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length != 2 || !TryGetTaskIndex(parts[1], out int index))
+            {
+                Console.WriteLine("Формат: delete <номер>");
+                return;
+            }
+
+            for (int i = index; i < count - 1; i++)
+            {
+                todos[i] = todos[i + 1];
+                statuses[i] = statuses[i + 1];
+                dates[i] = dates[i + 1];
+            }
+
+            count--;
+            todos[count] = "";
+            statuses[count] = false;
+            dates[count] = default;
+            Console.WriteLine($"Задача №{index + 1} удалена.");
+        }
+
+        private static void UpdateTask(string command)
+        {
+            string[] quoteParts = command.Split('"');
+            if (quoteParts.Length < 2 || string.IsNullOrWhiteSpace(quoteParts[1]))
+            {
+                Console.WriteLine("Формат: update <номер> \"новый текст\"");
+                return;
+            }
+
+            string[] headParts = quoteParts[0].Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (headParts.Length != 2 || !TryGetTaskIndex(headParts[1], out int index))
+            {
+                Console.WriteLine("Формат: update <номер> \"новый текст\"");
+                return;
+            }
+
+            todos[index] = quoteParts[1];
+            dates[index] = DateTime.Now;
+            Console.WriteLine($"Задача №{index + 1} обновлена.");
+        }
+
+        private static bool TryGetTaskIndex(string numberText, out int index)
+        {
+            index = -1;
+            if (!int.TryParse(numberText, out int number) || number < 1 || number > count)
+            {
+                Console.WriteLine("Неверный номер задачи.");
+                return false;
+            }
+
+            index = number - 1;
+            return true;
         }
 
         private static void ExpandArrays()
