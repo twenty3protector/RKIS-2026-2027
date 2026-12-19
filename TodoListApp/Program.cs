@@ -46,9 +46,27 @@ namespace TodoListApp
                     continue;
                 }
 
-                if (command == "exit")
+                if (command == "help")
                 {
+                    Console.WriteLine("Доступные команды:");
+                    Console.WriteLine("  help - список команд");
+                    Console.WriteLine("  profile - данные пользователя");
+                    Console.WriteLine("  add \"текст\" - добавить задачу");
+                    Console.WriteLine("  view - показать задачи");
+                    Console.WriteLine("  exit - выход");
+                }
+                else if (command == "profile")
+                {
+                    Console.WriteLine($"{firstName} {lastName}, {birthYear}");
+                }
+                else if (command == "exit")
+                {
+                    Console.WriteLine("До свидания!");
                     break;
+                }
+                else
+                {
+                    Console.WriteLine("Неизвестная команда. Введите help.");
                 }
             }
         }
