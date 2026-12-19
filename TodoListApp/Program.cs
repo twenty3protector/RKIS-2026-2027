@@ -6,12 +6,15 @@ namespace TodoListApp
     {
         private const int InitialCapacity = 2;
         private const int ResizeMultiplier = 2;
+        private const string DateFormat = "dd.MM.yyyy HH:mm";
 
         private static string firstName = "";
         private static string lastName = "";
         private static int birthYear;
 
         private static string[] todos = new string[InitialCapacity];
+        private static bool[] statuses = new bool[InitialCapacity];
+        private static DateTime[] dates = new DateTime[InitialCapacity];
         private static int count = 0;
 
         static void Main(string[] args)
@@ -135,6 +138,8 @@ namespace TodoListApp
             }
 
             todos[count] = parts[1];
+            statuses[count] = false;
+            dates[count] = DateTime.Now;
             count++;
             Console.WriteLine("Задача добавлена.");
         }
@@ -149,7 +154,8 @@ namespace TodoListApp
 
             for (int i = 0; i < count; i++)
             {
-                Console.WriteLine($"{i + 1}. {todos[i]}");
+                string statusText = statuses[i] ? "сделано" : "не сделано";
+                Console.WriteLine($"{i + 1} {todos[i]} {statusText} {dates[i].ToString(DateFormat)}");
             }
         }
 
@@ -157,13 +163,19 @@ namespace TodoListApp
         {
             int newSize = todos.Length * ResizeMultiplier;
             string[] newTodos = new string[newSize];
+            bool[] newStatuses = new bool[newSize];
+            DateTime[] newDates = new DateTime[newSize];
 
             for (int i = 0; i < count; i++)
             {
                 newTodos[i] = todos[i];
+                newStatuses[i] = statuses[i];
+                newDates[i] = dates[i];
             }
 
             todos = newTodos;
+            statuses = newStatuses;
+            dates = newDates;
         }
     }
 }
