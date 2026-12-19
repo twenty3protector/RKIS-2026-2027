@@ -59,6 +59,45 @@ namespace TodoListApp
                 {
                     Console.WriteLine($"{firstName} {lastName}, {birthYear}");
                 }
+                else if (command.StartsWith("add "))
+                {
+                    string[] parts = command.Split('"');
+                    if (parts.Length < 2 || string.IsNullOrWhiteSpace(parts[1]))
+                    {
+                        Console.WriteLine("Формат: add \"текст задачи\"");
+                        continue;
+                    }
+
+                    if (count == todos.Length)
+                    {
+                        string[] newTodos = new string[todos.Length * 2];
+                        for (int i = 0; i < todos.Length; i++)
+                        {
+                            newTodos[i] = todos[i];
+                        }
+                        todos = newTodos;
+                    }
+
+                    todos[count] = parts[1];
+                    count++;
+                    Console.WriteLine("Задача добавлена.");
+                }
+                else if (command == "view")
+                {
+                    if (count == 0)
+                    {
+                        Console.WriteLine("Список задач пуст.");
+                        continue;
+                    }
+
+                    for (int i = 0; i < count; i++)
+                    {
+                        if (!string.IsNullOrEmpty(todos[i]))
+                        {
+                            Console.WriteLine($"{i + 1}. {todos[i]}");
+                        }
+                    }
+                }
                 else if (command == "exit")
                 {
                     Console.WriteLine("До свидания!");
