@@ -58,6 +58,10 @@ namespace TodoListApp
                 {
                     ViewTasks(command);
                 }
+                else if (command.StartsWith("read "))
+                {
+                    ReadTask(command);
+                }
                 else if (command.StartsWith("done "))
                 {
                     MarkDone(command);
@@ -114,6 +118,7 @@ namespace TodoListApp
             Console.WriteLine("  add \"текст\" - добавить задачу");
             Console.WriteLine("  add --multiline (-m) - добавить многострочную задачу (завершение: !end)");
             Console.WriteLine("  view [--index|-i] [--status|-s] [--update-date|-d] [--all|-a] - показать задачи");
+            Console.WriteLine("  read <номер> - прочитать полный текст задачи");
             Console.WriteLine("  done <номер> - отметить задачу выполненной");
             Console.WriteLine("  delete <номер> - удалить задачу");
             Console.WriteLine("  update <номер> \"новый текст\" - изменить текст задачи");
@@ -343,6 +348,22 @@ namespace TodoListApp
             }
 
             return singleLine.Substring(0, MaxShortTextLength) + "...";
+        }
+
+        private static void ReadTask(string command)
+        {
+            string[] parts = command.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length != 2 || !TryGetTaskIndex(parts[1], out int index))
+            {
+                Console.WriteLine("Формат: read <номер>");
+                return;
+            }
+
+            string statusText = statuses[index] ? "сделано" : "не сделано";
+            Console.WriteLine($"Задача №{index + 1}:");
+            Console.WriteLine(todos[index]);
+            Console.WriteLine($"Статус: {statusText}");
+            Console.WriteLine($"Дата изменения: {dates[index].ToString(DateFormat)}");
         }
 
         private static void MarkDone(string command)
