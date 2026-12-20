@@ -6,6 +6,7 @@ namespace TodoListApp
     {
         private const int InitialCapacity = 2;
         private const int ResizeMultiplier = 2;
+        private const int MaxShortTextLength = 30;
         private const string DateFormat = "dd.MM.yyyy HH:mm";
         private const string MultilineEndMarker = "!end";
 
@@ -53,9 +54,9 @@ namespace TodoListApp
                 {
                     AddTask(command);
                 }
-                else if (command == "view")
+                else if (command == "view" || command.StartsWith("view "))
                 {
-                    ViewTasks();
+                    ViewTasks(command);
                 }
                 else if (command.StartsWith("done "))
                 {
@@ -112,7 +113,7 @@ namespace TodoListApp
             Console.WriteLine("  profile - данные пользователя");
             Console.WriteLine("  add \"текст\" - добавить задачу");
             Console.WriteLine("  add --multiline (-m) - добавить многострочную задачу (завершение: !end)");
-            Console.WriteLine("  view - показать задачи");
+            Console.WriteLine("  view [--index|-i] [--status|-s] [--update-date|-d] [--all|-a] - показать задачи");
             Console.WriteLine("  done <номер> - отметить задачу выполненной");
             Console.WriteLine("  delete <номер> - удалить задачу");
             Console.WriteLine("  update <номер> \"новый текст\" - изменить текст задачи");
@@ -197,19 +198,151 @@ namespace TodoListApp
             return trimmed.Substring(1, trimmed.Length - 2);
         }
 
-        private static void ViewTasks()
+        private static void ViewTasks(string command)
         {
+            bool showIndex = false;
+            bool showStatus = false;
+            bool showDate = false;
+
+            string args = command.Length > 4 ? command.Substring(4).Trim() : "";
+            string[] tokens = args.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+            foreach (string token in tokens)
+            {
+                if (token == "--index")
+                {
+                    showIndex = true;
+                }
+                else if (token == "--status")
+                {
+                    showStatus = true;
+                }
+                else if (token == "--update-date")
+                {
+                    showDate = true;
+                }
+                else if (token == "--all")
+                {
+                    showIndex = true;
+                    showStatus = true;
+                    showDate = true;
+                }
+                else if (token.StartsWith("-") && !token.StartsWith("--") && token.Length > 1)
+                {
+                    for (int i = 1; i < token.Length; i++)
+                    {
+                        char ch = token[i];
+                        if (ch == 'i')
+                        {
+                            showIndex = true;
+                        }
+                        else if (ch == 's')
+                        {
+                            showStatus = true;
+                        }
+                        else if (ch == 'd')
+                        {
+                            showDate = true;
+                        }
+                        else if (ch == 'a')
+                        {
+                            showIndex = true;
+                            showStatus = true;
+                            showDate = true;
+                        }
+                        else
+                        {
+                            Console.WriteLine($"Неизвестный флаг: -{ch}");
+                            return;
+                        }
+                    }
+                }
+                else
+                {
+                    Console.WriteLine($"Неизвестный флаг: {token}");
+                    return;
+                }
+            }
+
             if (count == 0)
             {
                 Console.WriteLine("Список задач пуст.");
                 return;
             }
 
+            int indexWidth = 2;
+            int textWidth = "Задача".Length;
+            int statusWidth = "Статус".Length;
+            int dateWidth = "Дата изменения".Length;
+
+            string[] shortTexts = new string[count];
+            string[] statusTexts = new string[count];
+            string[] dateTexts = new string[count];
+
             for (int i = 0; i < count; i++)
             {
-                string statusText = statuses[i] ? "сделано" : "не сделано";
-                Console.WriteLine($"{i + 1} {todos[i]} {statusText} {dates[i].ToString(DateFormat)}");
+                shortTexts[i] = FormatShortText(todos[i]);
+                statusTexts[i] = statuses[i] ? "сделано" : "не сделано";
+                dateTexts[i] = dates[i].ToString(DateFormat);
+
+                string numStr = (i + 1).ToString();
+                if (numStr.Length > indexWidth) indexWidth = numStr.Length;
+                if (shortTexts[i].Length > textWidth) textWidth = shortTexts[i].Length;
+                if (statusTexts[i].Length > statusWidth) statusWidth = statusTexts[i].Length;
+                if (dateTexts[i].Length > dateWidth) dateWidth = dateTexts[i].Length;
             }
+
+            string header = BuildRow(showIndex, showStatus, showDate,
+                "№", "Задача", "Статус", "Дата изменения",
+                indexWidth, textWidth, statusWidth, dateWidth);
+
+            Console.WriteLine(header);
+            Console.WriteLine(new string('-', header.Length));
+
+            for (int i = 0; i < count; i++)
+            {
+                string row = BuildRow(showIndex, showStatus, showDate,
+                    (i + 1).ToString(), shortTexts[i], statusTexts[i], dateTexts[i],
+                    indexWidth, textWidth, statusWidth, dateWidth);
+                Console.WriteLine(row);
+            }
+        }
+
+        private static string BuildRow(
+            bool showIndex, bool showStatus, bool showDate,
+            string indexCol, string textCol, string statusCol, string dateCol,
+            int indexWidth, int textWidth, int statusWidth, int dateWidth)
+        {
+            List<string> cols = new List<string>();
+            if (showIndex)
+            {
+                cols.Add(indexCol.PadRight(indexWidth));
+            }
+
+            cols.Add(textCol.PadRight(textWidth));
+
+            if (showStatus)
+            {
+                cols.Add(statusCol.PadRight(statusWidth));
+            }
+
+            if (showDate)
+            {
+                cols.Add(dateCol.PadRight(dateWidth));
+            }
+
+            return string.Join(" | ", cols);
+        }
+
+        private static string FormatShortText(string text)
+        {
+            string singleLine = text.Replace("\r", "").Replace("\n", " ").Replace("\t", " ");
+            if (singleLine.Length <= MaxShortTextLength)
+            {
+                return singleLine;
+            }
+
+            return singleLine.Substring(0, MaxShortTextLength) + "...";
         }
 
         private static void MarkDone(string command)
