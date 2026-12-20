@@ -7,6 +7,7 @@ namespace TodoListApp
         private const int InitialCapacity = 2;
         private const int ResizeMultiplier = 2;
         private const string DateFormat = "dd.MM.yyyy HH:mm";
+        private const string MultilineEndMarker = "!end";
 
         private static string firstName = "";
         private static string lastName = "";
@@ -48,7 +49,7 @@ namespace TodoListApp
                 {
                     ShowProfile();
                 }
-                else if (command.StartsWith("add "))
+                else if (command == "add" || command.StartsWith("add "))
                 {
                     AddTask(command);
                 }
@@ -82,27 +83,11 @@ namespace TodoListApp
 
         private static void ReadProfile()
         {
-            while (true)
-            {
-                Console.Write("Введите имя: ");
-                firstName = (Console.ReadLine() ?? "").Trim();
-                if (firstName != "")
-                {
-                    break;
-                }
-                Console.WriteLine("Имя не может быть пустым.");
-            }
+            Console.Write("Введите имя: ");
+            firstName = Console.ReadLine() ?? "";
 
-            while (true)
-            {
-                Console.Write("Введите фамилию: ");
-                lastName = (Console.ReadLine() ?? "").Trim();
-                if (lastName != "")
-                {
-                    break;
-                }
-                Console.WriteLine("Фамилия не может быть пустой.");
-            }
+            Console.Write("Введите фамилию: ");
+            lastName = Console.ReadLine() ?? "";
 
             while (true)
             {
@@ -126,6 +111,7 @@ namespace TodoListApp
             Console.WriteLine("  help - список команд");
             Console.WriteLine("  profile - данные пользователя");
             Console.WriteLine("  add \"текст\" - добавить задачу");
+            Console.WriteLine("  add --multiline (-m) - добавить многострочную задачу (завершение: !end)");
             Console.WriteLine("  view - показать задачи");
             Console.WriteLine("  done <номер> - отметить задачу выполненной");
             Console.WriteLine("  delete <номер> - удалить задачу");
@@ -140,11 +126,28 @@ namespace TodoListApp
 
         private static void AddTask(string command)
         {
-            string[] parts = command.Split('"');
-            if (parts.Length < 2 || string.IsNullOrWhiteSpace(parts[1]))
+            string args = command.Length > 3 ? command.Substring(3).Trim() : "";
+            string taskText;
+
+            if (args == "--multiline" || args == "-m" || args == "--multi-line")
             {
-                Console.WriteLine("Формат: add \"текст задачи\"");
-                return;
+                taskText = ReadMultilineText();
+                if (string.IsNullOrWhiteSpace(taskText))
+                {
+                    Console.WriteLine("Пустая задача не добавлена.");
+                    return;
+                }
+            }
+            else
+            {
+                string? extracted = ExtractQuotedText(args);
+                if (string.IsNullOrWhiteSpace(extracted))
+                {
+                    Console.WriteLine("Формат: add \"текст задачи\" или add -m");
+                    return;
+                }
+
+                taskText = extracted;
             }
 
             if (count == todos.Length)
@@ -152,11 +155,46 @@ namespace TodoListApp
                 ExpandArrays();
             }
 
-            todos[count] = parts[1];
+            todos[count] = taskText;
             statuses[count] = false;
             dates[count] = DateTime.Now;
             count++;
             Console.WriteLine("Задача добавлена.");
+        }
+
+        private static string ReadMultilineText()
+        {
+            Console.WriteLine($"Многострочный режим. Введите {MultilineEndMarker} для завершения:");
+            StringBuilder sb = new StringBuilder();
+
+            while (true)
+            {
+                Console.Write("> ");
+                string? line = Console.ReadLine();
+                if (line == null || line.Trim() == MultilineEndMarker)
+                {
+                    break;
+                }
+
+                if (sb.Length > 0)
+                {
+                    sb.Append('\n');
+                }
+                sb.Append(line);
+            }
+
+            return sb.ToString();
+        }
+
+        private static string? ExtractQuotedText(string text)
+        {
+            string trimmed = text.Trim();
+            if (trimmed.Length < 2 || !trimmed.StartsWith("\"") || !trimmed.EndsWith("\""))
+            {
+                return null;
+            }
+
+            return trimmed.Substring(1, trimmed.Length - 2);
         }
 
         private static void ViewTasks()
@@ -213,21 +251,23 @@ namespace TodoListApp
 
         private static void UpdateTask(string command)
         {
-            string[] quoteParts = command.Split('"');
-            if (quoteParts.Length < 2 || string.IsNullOrWhiteSpace(quoteParts[1]))
+            string args = command.Substring(6).Trim();
+            int firstQuote = args.IndexOf('"');
+            if (firstQuote <= 0)
             {
                 Console.WriteLine("Формат: update <номер> \"новый текст\"");
                 return;
             }
 
-            string[] headParts = quoteParts[0].Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            if (headParts.Length != 2 || !TryGetTaskIndex(headParts[1], out int index))
+            string numberPart = args.Substring(0, firstQuote).Trim();
+            string? newText = ExtractQuotedText(args.Substring(firstQuote));
+            if (string.IsNullOrWhiteSpace(newText) || !TryGetTaskIndex(numberPart, out int index))
             {
                 Console.WriteLine("Формат: update <номер> \"новый текст\"");
                 return;
             }
 
-            todos[index] = quoteParts[1];
+            todos[index] = newText;
             dates[index] = DateTime.Now;
             Console.WriteLine($"Задача №{index + 1} обновлена.");
         }
