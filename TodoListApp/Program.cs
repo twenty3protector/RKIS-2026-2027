@@ -4,20 +4,7 @@ namespace TodoListApp
 {
     internal class Program
     {
-        private const int InitialCapacity = 2;
-        private const int ResizeMultiplier = 2;
-        private const int MaxShortTextLength = 30;
-        private const string DateFormat = "dd.MM.yyyy HH:mm";
         private const string MultilineEndMarker = "!end";
-
-        private static string firstName = "";
-        private static string lastName = "";
-        private static int birthYear;
-
-        private static string[] todos = new string[InitialCapacity];
-        private static bool[] statuses = new bool[InitialCapacity];
-        private static DateTime[] dates = new DateTime[InitialCapacity];
-        private static int count = 0;
 
         static void Main(string[] args)
         {
@@ -25,7 +12,9 @@ namespace TodoListApp
             Console.InputEncoding = Encoding.UTF8;
 
             Console.WriteLine("Работу выполнили Гущин Е.А. и Антонян А.В.");
-            ReadProfile();
+
+            Profile profile = CreateProfile();
+            TodoList todoList = new TodoList();
 
             while (true)
             {
@@ -48,31 +37,31 @@ namespace TodoListApp
                 }
                 else if (command == "profile")
                 {
-                    ShowProfile();
+                    Console.WriteLine(profile.GetInfo());
                 }
                 else if (command == "add" || command.StartsWith("add "))
                 {
-                    AddTask(command);
+                    AddTask(command, todoList);
                 }
                 else if (command == "view" || command.StartsWith("view "))
                 {
-                    ViewTasks(command);
+                    ViewTasks(command, todoList);
                 }
                 else if (command.StartsWith("read "))
                 {
-                    ReadTask(command);
+                    ReadTask(command, todoList);
                 }
                 else if (command.StartsWith("done "))
                 {
-                    MarkDone(command);
+                    MarkDone(command, todoList);
                 }
                 else if (command.StartsWith("delete "))
                 {
-                    DeleteTask(command);
+                    DeleteTask(command, todoList);
                 }
                 else if (command.StartsWith("update "))
                 {
-                    UpdateTask(command);
+                    UpdateTask(command, todoList);
                 }
                 else if (command == "exit")
                 {
@@ -86,14 +75,49 @@ namespace TodoListApp
             }
         }
 
-        private static void ReadProfile()
+        private static Profile CreateProfile()
         {
-            Console.Write("Введите имя: ");
-            firstName = Console.ReadLine() ?? "";
+            string firstName;
+            while (true)
+            {
+                Console.Write("Введите имя: ");
+                string? rawFirst = Console.ReadLine();
+                if (rawFirst == null)
+                {
+                    firstName = "";
+                    break;
+                }
 
-            Console.Write("Введите фамилию: ");
-            lastName = Console.ReadLine() ?? "";
+                firstName = rawFirst.Trim();
+                if (firstName != "")
+                {
+                    break;
+                }
 
+                Console.WriteLine("Имя не может быть пустым.");
+            }
+
+            string lastName;
+            while (true)
+            {
+                Console.Write("Введите фамилию: ");
+                string? rawLast = Console.ReadLine();
+                if (rawLast == null)
+                {
+                    lastName = "";
+                    break;
+                }
+
+                lastName = rawLast.Trim();
+                if (lastName != "")
+                {
+                    break;
+                }
+
+                Console.WriteLine("Фамилия не может быть пустой.");
+            }
+
+            int birthYear;
             while (true)
             {
                 Console.Write("Введите год рождения: ");
@@ -106,8 +130,9 @@ namespace TodoListApp
                 Console.WriteLine("Введите корректный год рождения.");
             }
 
-            int age = DateTime.Now.Year - birthYear;
-            Console.WriteLine($"Добавлен пользователь {firstName} {lastName}, возраст - {age}");
+            Profile profile = new Profile(firstName, lastName, birthYear);
+            Console.WriteLine($"Добавлен пользователь {profile.GetInfo()}");
+            return profile;
         }
 
         private static void ShowHelp()
@@ -125,12 +150,7 @@ namespace TodoListApp
             Console.WriteLine("  exit - выход");
         }
 
-        private static void ShowProfile()
-        {
-            Console.WriteLine($"{firstName} {lastName}, {birthYear}");
-        }
-
-        private static void AddTask(string command)
+        private static void AddTask(string command, TodoList todoList)
         {
             string args = command.Length > 3 ? command.Substring(3).Trim() : "";
             string taskText;
@@ -156,15 +176,7 @@ namespace TodoListApp
                 taskText = extracted;
             }
 
-            if (count == todos.Length)
-            {
-                ExpandArrays();
-            }
-
-            todos[count] = taskText;
-            statuses[count] = false;
-            dates[count] = DateTime.Now;
-            count++;
+            todoList.Add(new TodoItem(taskText));
             Console.WriteLine("Задача добавлена.");
         }
 
@@ -203,7 +215,7 @@ namespace TodoListApp
             return trimmed.Substring(1, trimmed.Length - 2);
         }
 
-        private static void ViewTasks(string command)
+        private static void ViewTasks(string command, TodoList todoList)
         {
             bool showIndex = false;
             bool showStatus = false;
@@ -212,8 +224,9 @@ namespace TodoListApp
             string args = command.Length > 4 ? command.Substring(4).Trim() : "";
             string[] tokens = args.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
-            foreach (string token in tokens)
+            foreach (string rawToken in tokens)
             {
+                string token = rawToken.ToLower();
                 if (token == "--index")
                 {
                     showIndex = true;
@@ -237,24 +250,10 @@ namespace TodoListApp
                     for (int i = 1; i < token.Length; i++)
                     {
                         char ch = token[i];
-                        if (ch == 'i')
-                        {
-                            showIndex = true;
-                        }
-                        else if (ch == 's')
-                        {
-                            showStatus = true;
-                        }
-                        else if (ch == 'd')
-                        {
-                            showDate = true;
-                        }
-                        else if (ch == 'a')
-                        {
-                            showIndex = true;
-                            showStatus = true;
-                            showDate = true;
-                        }
+                        if (ch == 'i') showIndex = true;
+                        else if (ch == 's') showStatus = true;
+                        else if (ch == 'd') showDate = true;
+                        else if (ch == 'a') { showIndex = true; showStatus = true; showDate = true; }
                         else
                         {
                             Console.WriteLine($"Неизвестный флаг: -{ch}");
@@ -269,141 +268,68 @@ namespace TodoListApp
                 }
             }
 
-            if (count == 0)
-            {
-                Console.WriteLine("Список задач пуст.");
-                return;
-            }
-
-            int indexWidth = 2;
-            int textWidth = "Задача".Length;
-            int statusWidth = "Статус".Length;
-            int dateWidth = "Дата изменения".Length;
-
-            string[] shortTexts = new string[count];
-            string[] statusTexts = new string[count];
-            string[] dateTexts = new string[count];
-
-            for (int i = 0; i < count; i++)
-            {
-                shortTexts[i] = FormatShortText(todos[i]);
-                statusTexts[i] = statuses[i] ? "сделано" : "не сделано";
-                dateTexts[i] = dates[i].ToString(DateFormat);
-
-                string numStr = (i + 1).ToString();
-                if (numStr.Length > indexWidth) indexWidth = numStr.Length;
-                if (shortTexts[i].Length > textWidth) textWidth = shortTexts[i].Length;
-                if (statusTexts[i].Length > statusWidth) statusWidth = statusTexts[i].Length;
-                if (dateTexts[i].Length > dateWidth) dateWidth = dateTexts[i].Length;
-            }
-
-            string header = BuildRow(showIndex, showStatus, showDate,
-                "№", "Задача", "Статус", "Дата изменения",
-                indexWidth, textWidth, statusWidth, dateWidth);
-
-            Console.WriteLine(header);
-            Console.WriteLine(new string('-', header.Length));
-
-            for (int i = 0; i < count; i++)
-            {
-                string row = BuildRow(showIndex, showStatus, showDate,
-                    (i + 1).ToString(), shortTexts[i], statusTexts[i], dateTexts[i],
-                    indexWidth, textWidth, statusWidth, dateWidth);
-                Console.WriteLine(row);
-            }
+            todoList.View(showIndex, showStatus, showDate);
         }
 
-        private static string BuildRow(
-            bool showIndex, bool showStatus, bool showDate,
-            string indexCol, string textCol, string statusCol, string dateCol,
-            int indexWidth, int textWidth, int statusWidth, int dateWidth)
-        {
-            List<string> cols = new List<string>();
-            if (showIndex)
-            {
-                cols.Add(indexCol.PadRight(indexWidth));
-            }
-
-            cols.Add(textCol.PadRight(textWidth));
-
-            if (showStatus)
-            {
-                cols.Add(statusCol.PadRight(statusWidth));
-            }
-
-            if (showDate)
-            {
-                cols.Add(dateCol.PadRight(dateWidth));
-            }
-
-            return string.Join(" | ", cols);
-        }
-
-        private static string FormatShortText(string text)
-        {
-            string singleLine = text.Replace("\r", "").Replace("\n", " ").Replace("\t", " ");
-            if (singleLine.Length <= MaxShortTextLength)
-            {
-                return singleLine;
-            }
-
-            return singleLine.Substring(0, MaxShortTextLength) + "...";
-        }
-
-        private static void ReadTask(string command)
+        private static void ReadTask(string command, TodoList todoList)
         {
             string[] parts = command.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            if (parts.Length != 2 || !TryGetTaskIndex(parts[1], out int index))
+            if (parts.Length != 2 || !TryParseIndex(parts[1], out int index))
             {
                 Console.WriteLine("Формат: read <номер>");
                 return;
             }
 
-            string statusText = statuses[index] ? "сделано" : "не сделано";
-            Console.WriteLine($"Задача №{index + 1}:");
-            Console.WriteLine(todos[index]);
-            Console.WriteLine($"Статус: {statusText}");
-            Console.WriteLine($"Дата изменения: {dates[index].ToString(DateFormat)}");
+            TodoItem? item = todoList.GetItem(index);
+            if (item == null)
+            {
+                Console.WriteLine("Задача не найдена.");
+                return;
+            }
+
+            Console.WriteLine(item.GetFullInfo());
         }
 
-        private static void MarkDone(string command)
+        private static void MarkDone(string command, TodoList todoList)
         {
             string[] parts = command.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            if (parts.Length != 2 || !TryGetTaskIndex(parts[1], out int index))
+            if (parts.Length != 2 || !TryParseIndex(parts[1], out int index))
             {
                 Console.WriteLine("Формат: done <номер>");
                 return;
             }
 
-            statuses[index] = true;
-            dates[index] = DateTime.Now;
+            TodoItem? item = todoList.GetItem(index);
+            if (item == null)
+            {
+                Console.WriteLine("Задача не найдена.");
+                return;
+            }
+
+            item.MarkDone();
             Console.WriteLine($"Задача №{index + 1} отмечена выполненной.");
         }
 
-        private static void DeleteTask(string command)
+        private static void DeleteTask(string command, TodoList todoList)
         {
             string[] parts = command.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            if (parts.Length != 2 || !TryGetTaskIndex(parts[1], out int index))
+            if (parts.Length != 2 || !TryParseIndex(parts[1], out int index))
             {
                 Console.WriteLine("Формат: delete <номер>");
                 return;
             }
 
-            for (int i = index; i < count - 1; i++)
+            if (todoList.Delete(index))
             {
-                todos[i] = todos[i + 1];
-                statuses[i] = statuses[i + 1];
-                dates[i] = dates[i + 1];
+                Console.WriteLine($"Задача №{index + 1} удалена.");
             }
-
-            count--;
-            todos[count] = "";
-            statuses[count] = false;
-            dates[count] = default;
-            Console.WriteLine($"Задача №{index + 1} удалена.");
+            else
+            {
+                Console.WriteLine("Задача не найдена.");
+            }
         }
 
-        private static void UpdateTask(string command)
+        private static void UpdateTask(string command, TodoList todoList)
         {
             string args = command.Substring(6).Trim();
             int firstQuote = args.IndexOf('"');
@@ -415,47 +341,33 @@ namespace TodoListApp
 
             string numberPart = args.Substring(0, firstQuote).Trim();
             string? newText = ExtractQuotedText(args.Substring(firstQuote));
-            if (string.IsNullOrWhiteSpace(newText) || !TryGetTaskIndex(numberPart, out int index))
+            if (string.IsNullOrWhiteSpace(newText) || !TryParseIndex(numberPart, out int index))
             {
                 Console.WriteLine("Формат: update <номер> \"новый текст\"");
                 return;
             }
 
-            todos[index] = newText;
-            dates[index] = DateTime.Now;
+            TodoItem? item = todoList.GetItem(index);
+            if (item == null)
+            {
+                Console.WriteLine("Задача не найдена.");
+                return;
+            }
+
+            item.UpdateText(newText);
             Console.WriteLine($"Задача №{index + 1} обновлена.");
         }
 
-        private static bool TryGetTaskIndex(string numberText, out int index)
+        private static bool TryParseIndex(string text, out int index)
         {
             index = -1;
-            if (!int.TryParse(numberText, out int number) || number < 1 || number > count)
+            if (!int.TryParse(text, out int number) || number < 1)
             {
-                Console.WriteLine("Неверный номер задачи.");
                 return false;
             }
 
             index = number - 1;
             return true;
-        }
-
-        private static void ExpandArrays()
-        {
-            int newSize = todos.Length * ResizeMultiplier;
-            string[] newTodos = new string[newSize];
-            bool[] newStatuses = new bool[newSize];
-            DateTime[] newDates = new DateTime[newSize];
-
-            for (int i = 0; i < count; i++)
-            {
-                newTodos[i] = todos[i];
-                newStatuses[i] = statuses[i];
-                newDates[i] = dates[i];
-            }
-
-            todos = newTodos;
-            statuses = newStatuses;
-            dates = newDates;
         }
     }
 }
