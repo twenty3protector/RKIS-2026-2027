@@ -3,11 +3,10 @@
 Консольное приложение для работы со списком задач на C#.
 Выполнили: Гущин Е.А. и Антонян А.В., группа 2122.
 
-## Структура
-- `Profile.cs` — профиль пользователя
-- `TodoItem.cs` — модель одной задачи
-- `TodoList.cs` — список задач и вывод таблицы
-- `Program.cs` — точка входа и обработка команд
+## Архитектура
+- Модели: `Profile.cs`, `TodoItem.cs`, `TodoList.cs`
+- Команды (`ICommand`): `AddCommand`, `ViewCommand`, `ReadCommand`, `DoneCommand`, `DeleteCommand`, `UpdateCommand`, `ProfileCommand`, `HelpCommand`, `ExitCommand`
+- Разбор команд: `CommandParser.cs`
 
 ## Команды
 - `help` — список доступных команд
