@@ -11,7 +11,7 @@ namespace TodoListApp
             Console.WriteLine("  add --multiline (-m) - добавить многострочную задачу (завершение: !end)");
             Console.WriteLine("  view [--index|-i] [--status|-s] [--update-date|-d] [--all|-a] - показать задачи");
             Console.WriteLine("  read <номер> - прочитать полный текст задачи");
-            Console.WriteLine("  done <номер> - отметить задачу выполненной");
+            Console.WriteLine("  status <номер> <статус> - изменить статус (NotStarted, InProgress, Completed, Postponed, Failed)");
             Console.WriteLine("  delete <номер> - удалить задачу");
             Console.WriteLine("  update <номер> \"новый текст\" - изменить текст задачи");
             Console.WriteLine("  exit - выход");
