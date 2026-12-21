@@ -9,6 +9,7 @@ namespace TodoListApp
         {
             if (TodoList.Delete(Index))
             {
+                FileManager.SaveTodos(TodoList, FileManager.TodoFilePath);
                 Console.WriteLine($"Задача №{Index + 1} удалена.");
             }
             else

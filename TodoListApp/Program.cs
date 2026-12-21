@@ -11,8 +11,10 @@ namespace TodoListApp
 
             Console.WriteLine("Работу выполнили Гущин Е.А. и Антонян А.В.");
 
-            Profile profile = CreateProfile();
-            TodoList todoList = new TodoList();
+            FileManager.EnsureDataDirectory(FileManager.DataDirectory);
+
+            Profile profile = LoadOrCreateProfile();
+            TodoList todoList = LoadOrCreateTodoList();
 
             while (true)
             {
@@ -37,8 +39,15 @@ namespace TodoListApp
             }
         }
 
-        private static Profile CreateProfile()
+        private static Profile LoadOrCreateProfile()
         {
+            Profile? loaded = FileManager.LoadProfile(FileManager.ProfileFilePath);
+            if (loaded != null)
+            {
+                Console.WriteLine($"Загружен профиль: {loaded.GetInfo()}");
+                return loaded;
+            }
+
             string firstName;
             while (true)
             {
@@ -93,8 +102,23 @@ namespace TodoListApp
             }
 
             Profile profile = new Profile(firstName, lastName, birthYear);
+            FileManager.SaveProfile(profile, FileManager.ProfileFilePath);
             Console.WriteLine($"Добавлен пользователь {profile.GetInfo()}");
             return profile;
+        }
+
+        private static TodoList LoadOrCreateTodoList()
+        {
+            if (!File.Exists(FileManager.TodoFilePath))
+            {
+                TodoList emptyList = new TodoList();
+                FileManager.SaveTodos(emptyList, FileManager.TodoFilePath);
+                return emptyList;
+            }
+
+            TodoList loaded = FileManager.LoadTodos(FileManager.TodoFilePath);
+            Console.WriteLine($"Загружено задач: {loaded.Count}");
+            return loaded;
         }
     }
 }
