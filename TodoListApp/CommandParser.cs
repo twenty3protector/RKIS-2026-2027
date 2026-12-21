@@ -28,8 +28,8 @@ namespace TodoListApp
                     return ParseView(args, todoList);
                 case "read":
                     return ParseRead(args, todoList);
-                case "done":
-                    return ParseDone(args, todoList);
+                case "status":
+                    return ParseStatus(args, todoList);
                 case "delete":
                     return ParseDelete(args, todoList);
                 case "update":
@@ -134,15 +134,29 @@ namespace TodoListApp
             return new ReadCommand { Index = index, TodoList = todoList };
         }
 
-        private static ICommand? ParseDone(string args, TodoList todoList)
+        private static ICommand? ParseStatus(string args, TodoList todoList)
         {
-            if (!TryParseIndex(args, out int index))
+            string[] parts = args.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length != 2 || !TryParseIndex(parts[0], out int index))
             {
-                Console.WriteLine("Формат: done <номер>");
+                Console.WriteLine("Формат: status <номер> <NotStarted|InProgress|Completed|Postponed|Failed>");
                 return null;
             }
 
-            return new DoneCommand { Index = index, TodoList = todoList };
+            if (int.TryParse(parts[1], out _)
+                || !Enum.TryParse<TodoStatus>(parts[1], true, out TodoStatus status)
+                || !Enum.IsDefined(typeof(TodoStatus), status))
+            {
+                Console.WriteLine("Неизвестный статус. Доступные: NotStarted, InProgress, Completed, Postponed, Failed.");
+                return null;
+            }
+
+            return new StatusCommand
+            {
+                Index = index,
+                Status = status,
+                TodoList = todoList
+            };
         }
 
         private static ICommand? ParseDelete(string args, TodoList todoList)

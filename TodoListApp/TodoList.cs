@@ -58,6 +58,18 @@ namespace TodoListApp
             return this[index];
         }
 
+        public bool SetStatus(int index, TodoStatus status)
+        {
+            TodoItem? item = this[index];
+            if (item == null)
+            {
+                return false;
+            }
+
+            item.SetStatus(status);
+            return true;
+        }
+
         public void View(bool showIndex, bool showStatus, bool showDate)
         {
             if (items.Count == 0)

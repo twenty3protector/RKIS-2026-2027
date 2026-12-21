@@ -6,20 +6,20 @@ namespace TodoListApp
         private const string DateFormat = "dd.MM.yyyy HH:mm";
 
         private string text;
-        private bool isDone;
+        private TodoStatus status;
         private DateTime lastUpdate;
 
         public TodoItem(string text)
         {
             this.text = text;
-            this.isDone = false;
+            this.status = TodoStatus.NotStarted;
             this.lastUpdate = DateTime.Now;
         }
 
-        public TodoItem(string text, bool isDone, DateTime lastUpdate)
+        public TodoItem(string text, TodoStatus status, DateTime lastUpdate)
         {
             this.text = text;
-            this.isDone = isDone;
+            this.status = status;
             this.lastUpdate = lastUpdate;
         }
 
@@ -28,9 +28,9 @@ namespace TodoListApp
             get { return text; }
         }
 
-        public bool IsDone
+        public TodoStatus Status
         {
-            get { return isDone; }
+            get { return status; }
         }
 
         public DateTime LastUpdate
@@ -38,9 +38,9 @@ namespace TodoListApp
             get { return lastUpdate; }
         }
 
-        public void MarkDone()
+        public void SetStatus(TodoStatus newStatus)
         {
-            isDone = true;
+            status = newStatus;
             lastUpdate = DateTime.Now;
         }
 
@@ -63,7 +63,21 @@ namespace TodoListApp
 
         public string GetStatusText()
         {
-            return isDone ? "сделано" : "не сделано";
+            switch (status)
+            {
+                case TodoStatus.NotStarted:
+                    return "Не начато";
+                case TodoStatus.InProgress:
+                    return "В процессе";
+                case TodoStatus.Completed:
+                    return "Выполнено";
+                case TodoStatus.Postponed:
+                    return "Отложено";
+                case TodoStatus.Failed:
+                    return "Провалено";
+                default:
+                    return status.ToString();
+            }
         }
 
         public string GetDateText()

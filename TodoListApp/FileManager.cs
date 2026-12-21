@@ -5,7 +5,7 @@ namespace TodoListApp
 {
     public static class FileManager
     {
-        private const string TodoHeader = "Index;Text;IsDone;LastUpdate";
+        private const string TodoHeader = "Index;Text;Status;LastUpdate";
         private const string IsoDateFormat = "yyyy-MM-ddTHH:mm:ss";
 
         public static string DataDirectory
@@ -69,19 +69,15 @@ namespace TodoListApp
             List<string> lines = new List<string>();
             lines.Add(TodoHeader);
 
-            for (int i = 0; i < todos.Count; i++)
+            int index = 0;
+            foreach (TodoItem item in todos)
             {
-                TodoItem? item = todos.GetItem(i);
-                if (item == null)
-                {
-                    continue;
-                }
-
                 string escapedText = EscapeCsv(item.Text);
-                string isDoneText = item.IsDone ? "true" : "false";
+                string statusText = item.Status.ToString();
                 string dateText = item.LastUpdate.ToString(IsoDateFormat, CultureInfo.InvariantCulture);
 
-                lines.Add($"{i};\"{escapedText}\";{isDoneText};{dateText}");
+                lines.Add($"{index};\"{escapedText}\";{statusText};{dateText}");
+                index++;
             }
 
             File.WriteAllLines(filePath, lines, Encoding.UTF8);
@@ -137,7 +133,21 @@ namespace TodoListApp
                 return null;
             }
 
-            if (!bool.TryParse(statusPart, out bool isDone))
+            if (int.TryParse(statusPart, out _))
+            {
+                return null;
+            }
+
+            TodoStatus status;
+            try
+            {
+                status = Enum.Parse<TodoStatus>(statusPart, true);
+                if (!Enum.IsDefined(typeof(TodoStatus), status))
+                {
+                    return null;
+                }
+            }
+            catch (ArgumentException)
             {
                 return null;
             }
@@ -148,7 +158,7 @@ namespace TodoListApp
             }
 
             string text = UnescapeCsv(textPart.Substring(1, textPart.Length - 2));
-            return new TodoItem(text, isDone, lastUpdate);
+            return new TodoItem(text, status, lastUpdate);
         }
 
         private static string EscapeCsv(string text)
