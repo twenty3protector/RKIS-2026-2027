@@ -16,6 +16,13 @@ namespace TodoListApp
             this.lastUpdate = DateTime.Now;
         }
 
+        public TodoItem(string text, bool isDone, DateTime lastUpdate)
+        {
+            this.text = text;
+            this.isDone = isDone;
+            this.lastUpdate = lastUpdate;
+        }
+
         public string Text
         {
             get { return text; }
